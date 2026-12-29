@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>СВЯЗАРИКИ</title>
-  <script src="https://unpkg.com"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -288,8 +288,8 @@
     const PEER_CONFIG = {
       config: {
         iceServers: [
-          { urls: 'stun:https://google.com' },
-          { urls: 'stun:https://google.com' }
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' }
         ]
       }
     };
