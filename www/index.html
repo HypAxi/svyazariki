@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>СВЯЗАРИКИ</title>
+  <script src="https://unpkg.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+      user-select: none;
+    }
+    body {
+      background-color: #2b234a;
+      color: #ffffff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      padding: 10px;
+    }
+    .monitor-frame {
+      flex: 1;
+      background-color: #18181b;
+      border: 6px solid #6c5ce7;
+      border-radius: 24px;
+      box-shadow: 0 0 0 4px #111, inset 0 0 20px rgba(0, 0, 0, 0.8);
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      position: relative;
+      overflow: hidden;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      padding: 0 6px;
+    }
+    .logo {
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: #ffffff;
+      text-shadow: 3px 3px 0px #000000;
+      background: #3b3b4f;
+      padding: 4px 14px;
+      border-radius: 12px;
+      border: 3px solid #000;
+    }
+    .room-badge {
+      font-size: 13px;
+      background: #27272a;
+      padding: 6px 10px;
+      border-radius: 10px;
+      border: 2px solid #52525b;
+      color: #a1a1aa;
+      display: none;
+    }
+    .lobby {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      padding: 20px;
+    }
+    .lobby-card {
+      background: #27273a;
+      border: 4px solid #000;
+      border-radius: 24px;
+      padding: 24px;
+      width: 100%;
+      max-width: 360px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 6px 6px 0px #000;
+    }
+    .lobby input {
+      width: 100%;
+      padding: 14px;
+      border-radius: 14px;
+      border: 3px solid #000;
+      font-size: 16px;
+      font-weight: bold;
+      outline: none;
+      background: #fff;
+      color: #000;
+    }
+    .btn-cartoon {
+      padding: 14px;
+      border-radius: 16px;
+      border: 3px solid #000;
+      font-size: 17px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #000;
+      transition: transform 0.1s;
+      text-transform: uppercase;
+    }
+    .btn-cartoon:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #000;
+    }
+    .btn-create { background: #00d2d3; color: #000; }
+    .btn-join { background: #ff9f43; color: #000; }
+    .divider {
+      text-align: center;
+      font-size: 14px;
+      color: #a1a1aa;
+      font-weight: bold;
+    }
+    .call-screen {
+      flex: 1;
+      display: none;
+      flex-direction: column;
+      height: 100%;
+    }
+    .grid {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (min-width: 700px) {
+      .grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(2, 1fr);
+      }
+    }
+    .slot {
+      background-color: #000000;
+      border: 3px solid #3f3f46;
+      border-radius: 14px;
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow: hidden;
+    }
+    .slot.empty::after {
+      content: "?";
+      font-size: 56px;
+      font-weight: 900;
+      color: #ffffff;
+    }
+    .slot video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+    .slot.active video { display: block; }
+    .slot.local video { transform: scaleX(-1); }
+    .slot-name {
+      position: absolute;
+      bottom: 6px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.75);
+      padding: 2px 8px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: bold;
+      border: 1px solid #555;
+      display: none;
+      z-index: 2;
+    }
+    .slot.active .slot-name { display: block; }
+    .avatar-placeholder {
+      display: none;
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      border: 4px solid #000;
+      justify-content: center;
+      align-items: center;
+      font-size: 32px;
+      font-weight: 900;
+      color: #000;
+      box-shadow: inset -4px -4px 0 rgba(0,0,0,0.2);
+    }
+    .slot.cam-off .avatar-placeholder { display: flex; }
+    .slot.cam-off video { display: none !important; }
+    .controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 12px;
+      padding: 8px;
+      background: #27272a;
+      border-radius: 20px;
+      border: 3px solid #000;
+    }
+    .ctrl-btn {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 3px solid #000;
+      font-size: 20px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #000;
+    }
+    .ctrl-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #000;
+    }
+    .btn-mic { background: #1dd1a1; }
+    .btn-cam { background: #54a0ff; }
+    .btn-switch { background: #feca57; }
+    .btn-copy { background: #a29bfe; }
+    .btn-leave { background: #ff6b6b; }
+    .ctrl-btn.off { background: #576574; opacity: 0.8; }
+    .toast {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #feca57;
+      color: #000;
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 3px solid #000;
+      font-weight: 900;
+      z-index: 100;
+      display: none;
+      box-shadow: 0 4px 0 #000;
+    }
+  </style>
+</head>
+<body>
+  <div class="toast" id="toast">Скопировано!</div>
+  <div class="monitor-frame">
+    <div class="header">
+      <div class="logo">СВЯЗАРИКИ</div>
+      <div class="room-badge" id="roomBadge">ID: <span id="roomIdText">...</span></div>
+    </div>
+    <div class="lobby" id="lobbyScreen">
+      <div class="lobby-card">
+        <input type="text" id="usernameInput" placeholder="Твоё имя (напр. Крош)" maxlength="15">
+        <button class="btn-cartoon btn-create" onclick="createRoom()">Создать комнату</button>
+        <div class="divider">— ИЛИ —</div>
+        <input type="text" id="joinIdInput" placeholder="Вставь ID комнаты друга">
+        <button class="btn-cartoon btn-join" onclick="joinRoom()">Войти в комнату</button>
+      </div>
+    </div>
+    <div class="call-screen" id="callScreen">
+      <div class="grid" id="videoGrid">
+        <div class="slot empty" id="slot-0"><video autoplay playsinline muted></video><div class="avatar-placeholder"></div><div class="slot-name"></div></div>
+        <div class="slot empty" id="slot-1"><video autoplay playsinline></video><div class="avatar-placeholder"></div><div class="slot-name"></div></div>
+        <div class="slot empty" id="slot-2"><video autoplay playsinline></video><div class="avatar-placeholder"></div><div class="slot-name"></div></div>
+        <div class="slot empty" id="slot-3"><video autoplay playsinline></video><div class="avatar-placeholder"></div><div class="slot-name"></div></div>
+        <div class="slot empty" id="slot-4"><video autoplay playsinline></video><div class="avatar-placeholder"></div><div class="slot-name"></div></div>
+        <div class="slot empty" id="slot-5"><video autoplay playsinline></video><div class="avatar-placeholder"></div><div class="slot-name"></div></div>
+      </div>
+      <div class="controls">
+        <button class="ctrl-btn btn-mic" id="micBtn" onclick="toggleMic()">🎤</button>
+        <button class="ctrl-btn btn-cam" id="camBtn" onclick="toggleCam()">📷</button>
+        <button class="ctrl-btn btn-switch" onclick="switchCamera()">🔄</button>
+        <button class="ctrl-btn btn-copy" onclick="copyRoomId()">📋</button>
+        <button class="ctrl-btn btn-leave" onclick="leaveRoom()">📞</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const AVATAR_COLORS = ['#48dbfb', '#ff9ff3', '#feca57', '#ff6b6b', '#1dd1a1', '#a29bfe'];
+    let peer = null;
+    let localStream = null;
+    let myName = 'Связарик';
+    let currentRoomId = '';
+    let facingMode = 'user';
+    let micEnabled = true;
+    let camEnabled = true;
+
+    const peers = {};
+    const slots = [null, null, null, null, null, null];
+
+    const PEER_CONFIG = {
+      config: {
+        iceServers: [
+          { urls: 'stun:https://google.com' },
+          { urls: 'stun:https://google.com' }
+        ]
+      }
+    };
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      toast.innerText = text;
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 2500);
+    }
+
+    function playBeep(freq = 520) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(0.1, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.15);
+      } catch (e) {}
+    }
+
+    async function initMedia() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode },
+          audio: true
+        });
+        return true;
+      } catch (err) {
+        alert('Нужен доступ к камере и микрофону!');
+        return false;
+      }
+    }
+
+    function assignSlot(id, stream, name, isLocal = false) {
+      let idx = slots.indexOf(id);
+      if (idx === -1) idx = slots.indexOf(null);
+      if (idx === -1) return -1;
+
+      slots[idx] = id;
+      const slotEl = document.getElementById(`slot-${idx}`);
+      slotEl.classList.remove('empty');
+      slotEl.classList.add('active');
+      if (isLocal) slotEl.classList.add('local');
+
+      const video = slotEl.querySelector('video');
+      video.srcObject = stream;
+
+      const nameEl = slotEl.querySelector('.slot-name');
+      nameEl.innerText = name || 'Друг';
+
+      const avatar = slotEl.querySelector('.avatar-placeholder');
+      avatar.style.backgroundColor = AVATAR_COLORS[idx % AVATAR_COLORS.length];
+      avatar.innerText = (name || 'Д').charAt(0).toUpperCase();
+
+      return idx;
+    }
+
+    function freeSlot(id) {
+      const idx = slots.indexOf(id);
+      if (idx === -1) return;
+      slots[idx] = null;
+      const slotEl = document.getElementById(`slot-${idx}`);
+      slotEl.className = 'slot empty';
+      slotEl.querySelector('video').srcObject = null;
+      playBeep(320);
+    }
+
+    function generateShortId() {
+      return 'svz-' + Math.random().toString(36).substring(2, 7);
+    }
+
+    async function createRoom() {
+      const inputName = document.getElementById('usernameInput').value.trim();
+      if (inputName) myName = inputName;
+      if (!(await initMedia())) return;
+      startPeer(generateShortId(), true);
+    }
+
+    async function joinRoom() {
+      const inputName = document.getElementById('usernameInput').value.trim();
+      if (inputName) myName = inputName;
+      const targetId = document.getElementById('joinIdInput').value.trim();
+      if (!targetId) {
+        showToast('Введи ID комнаты!');
+        return;
+      }
+      if (!(await initMedia())) return;
+      startPeer(null, false, targetId);
+    }
+
+    function startPeer(customId, isHost, hostId = null) {
+      peer = customId ? new Peer(customId, PEER_CONFIG) : new Peer(PEER_CONFIG);
+
+      peer.on('open', (id) => {
+        currentRoomId = isHost ? id : hostId;
+        document.getElementById('lobbyScreen').style.display = 'none';
+        document.getElementById('callScreen').style.display = 'flex';
+        document.getElementById('roomBadge').style.display = 'block';
+        document.getElementById('roomIdText').innerText = currentRoomId;
+
+        assignSlot('me', localStream, myName + ' (Ты)', true);
+        playBeep(600);
+
+        if (!isHost && hostId) connectToPeer(hostId);
+      });
+
+      peer.on('call', (call) => {
+        call.answer(localStream);
+        handleCall(call);
+      });
+
+      peer.on('connection', (conn) => setupDataConnection(conn));
+      peer.on('error', (err) => showToast('Ошибка сети: ' + err.type));
+    }
+
+    function connectToPeer(remoteId) {
+      if (remoteId === peer.id || peers[remoteId]) return;
+      const conn = peer.connect(remoteId);
+      setupDataConnection(conn);
+      const call = peer.call(remoteId, localStream, { metadata: { name: myName } });
+      handleCall(call);
+    }
+
+    function setupDataConnection(conn) {
+      conn.on('open', () => {
+        conn.send({ type: 'hello', name: myName, knownPeers: Object.keys(peers) });
+      });
+
+      conn.on('data', (data) => {
+        if (data.type === 'hello') {
+          if (!peers[conn.peer]) peers[conn.peer] = {};
+          peers[conn.peer].name = data.name;
+          peers[conn.peer].conn = conn;
+
+          const idx = slots.indexOf(conn.peer);
+          if (idx !== -1) {
+            const slotEl = document.getElementById(`slot-${idx}`);
+            slotEl.querySelector('.slot-name').innerText = data.name;
+            slotEl.querySelector('.avatar-placeholder').innerText = data.name.charAt(0).toUpperCase();
+          }
+
+          if (Array.isArray(data.knownPeers)) {
+            data.knownPeers.forEach(pId => {
+              if (pId !== peer.id && !peers[pId]) connectToPeer(pId);
+            });
+          }
+        }
+      });
+    }
+
+    function handleCall(call) {
+      if (!peers[call.peer]) peers[call.peer] = {};
+      peers[call.peer].call = call;
+      const remoteName = (call.metadata && call.metadata.name) || peers[call.peer].name || 'Друг';
+
+      call.on('stream', (remoteStream) => {
+        assignSlot(call.peer, remoteStream, remoteName, false);
+        playBeep(650);
+      });
+
+      call.on('close', () => {
+        freeSlot(call.peer);
+        delete peers[call.peer];
+      });
+    }
+
+    function toggleMic() {
+      if (!localStream) return;
+      micEnabled = !micEnabled;
+      localStream.getAudioTracks().forEach(track => track.enabled = micEnabled);
+      const btn = document.getElementById('micBtn');
+      btn.classList.toggle('off', !micEnabled);
+      btn.innerText = micEnabled ? '🎤' : '🔇';
+    }
+
+    function toggleCam() {
+      if (!localStream) return;
+      camEnabled = !camEnabled;
+      localStream.getVideoTracks().forEach(track => track.enabled = camEnabled);
+      const btn = document.getElementById('camBtn');
+      btn.classList.toggle('off', !camEnabled);
+      document.getElementById('slot-0').classList.toggle('cam-off', !camEnabled);
+    }
+
+    async function switchCamera() {
+      if (!localStream) return;
+      facingMode = facingMode === 'user' ? 'environment' : 'user';
+      try {
+        const newStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facingMode },
+          audio: false
+        });
+        const newVideoTrack = newStream.getVideoTracks()[0];
+        const oldVideoTrack = localStream.getVideoTracks()[0];
+
+        localStream.removeTrack(oldVideoTrack);
+        oldVideoTrack.stop();
+        localStream.addTrack(newVideoTrack);
+
+        document.querySelector('#slot-0 video').srcObject = localStream;
+
+        Object.values(peers).forEach(p => {
+          if (p.call && p.call.peerConnection) {
+            const sender = p.call.peerConnection.getSenders().find(s => s.track && s.track.kind === 'video');
+            if (sender) sender.replaceTrack(newVideoTrack);
+          }
+        });
+      } catch (e) {
+        showToast('Не удалось переключить камеру');
+      }
+    }
+
+    function copyRoomId() {
+      navigator.clipboard.writeText(currentRoomId).then(() => {
+        showToast('ID скопирован: ' + currentRoomId);
+      }).catch(() => {
+        prompt('Скопируй ID комнаты:', currentRoomId);
+      });
+    }
+
+    function leaveRoom() {
+      if (localStream) localStream.getTracks().forEach(t => t.stop());
+      if (peer) peer.destroy();
+      location.reload();
+    }
+  </script>
+</body>
+</html>
